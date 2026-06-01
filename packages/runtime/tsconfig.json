@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "references": [
+    {
+      "path": "../spec"
+    },
+    {
+      "path": "../crypto"
+    },
+    {
+      "path": "../registry"
+    },
+    {
+      "path": "../vault-local"
+    }
+  ],
+  "include": ["src/**/*.ts"]
+}

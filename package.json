@@ -1,0 +1,27 @@
+{
+  "name": "selffillv1",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "tsc -b packages/spec packages/crypto packages/registry packages/vault-local packages/runtime packages/elements && npm run build -w @selffill/demo",
+    "dev": "npm run dev -w @selffill/demo",
+    "preview": "npm run preview -w @selffill/demo",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc -b"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@vitejs/plugin-basic-ssl": "^1.2.0",
+    "happy-dom": "^20.9.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

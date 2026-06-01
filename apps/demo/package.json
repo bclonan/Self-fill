@@ -1,0 +1,21 @@
+{
+  "name": "@selffill/demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --host 127.0.0.1",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@selffill/elements": "0.1.0",
+    "@selffill/runtime": "0.1.0",
+    "@selffill/spec": "0.1.0",
+    "@selffill/vault-local": "0.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "typescript": "^5.8.3"
+  }
+}

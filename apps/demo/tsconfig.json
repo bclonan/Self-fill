@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": true,
+    "types": ["vite/client"]
+  },
+  "references": [
+    {
+      "path": "../../packages/spec"
+    },
+    {
+      "path": "../../packages/crypto"
+    },
+    {
+      "path": "../../packages/registry"
+    },
+    {
+      "path": "../../packages/vault-local"
+    },
+    {
+      "path": "../../packages/runtime"
+    },
+    {
+      "path": "../../packages/elements"
+    }
+  ],
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
+}

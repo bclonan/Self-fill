@@ -1,0 +1,26 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/spec"
+    },
+    {
+      "path": "./packages/crypto"
+    },
+    {
+      "path": "./packages/registry"
+    },
+    {
+      "path": "./packages/vault-local"
+    },
+    {
+      "path": "./packages/runtime"
+    },
+    {
+      "path": "./packages/elements"
+    },
+    {
+      "path": "./apps/demo"
+    }
+  ]
+}

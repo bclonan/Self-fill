@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SelfFill.Person.v1",
+  "title": "SelfFill Person",
+  "type": "object",
+  "properties": {
+    "fullName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dateOfBirth": {
+      "type": "string",
+      "format": "date"
+    }
+  }
+}
