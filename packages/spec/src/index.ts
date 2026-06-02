@@ -3,6 +3,7 @@ export const SELF_FILL_PROTOCOL_VERSION = "0.1.0";
 export const SELFFILL_REQUEST_FIELD = "selffill:request-field";
 export const SELFFILL_FIELD_RESPONSE = "selffill:field-response";
 export const SELFFILL_SUBMIT = "selffill:submit";
+export const SELFFILL_SUBMIT_RESULT = "selffill:submit-result";
 
 export type FieldSensitivity = "low" | "medium" | "high" | "restricted";
 
@@ -57,6 +58,8 @@ export interface SemanticFieldDefinition {
 export interface SelfFillRequestedField {
   field: SemanticFieldId;
   elementTag?: string;
+  controlName?: string;
+  valueType?: string;
   label?: string;
   required?: boolean;
   purpose?: string;
@@ -64,6 +67,17 @@ export interface SelfFillRequestedField {
   share?: ShareMode;
   sensitivity?: FieldSensitivity;
   schemaId?: string;
+  context?: SemanticBlockAttachment[];
+}
+
+export interface SemanticBlockAttachment {
+  tagName: string;
+  id?: string;
+  role?: string;
+  semantic?: string;
+  label?: string;
+  purpose?: string;
+  retention?: RetentionPolicy;
 }
 
 export interface SelfFillRequest {
@@ -132,6 +146,8 @@ export interface SelfFillReceipt {
 export interface SerializedSemanticField {
   field: SemanticFieldId;
   elementTag: string;
+  controlName?: string;
+  valueType?: string;
   label: string;
   required: boolean;
   value: unknown;
@@ -139,7 +155,19 @@ export interface SerializedSemanticField {
   retention?: RetentionPolicy;
   sensitivity?: FieldSensitivity;
   schemaId?: string;
+  disabled?: boolean;
+  readonly?: boolean;
+  context?: SemanticBlockAttachment[];
   validation: FieldValidationResult;
+}
+
+export interface SemanticElementAdapter {
+  name: string;
+  priority?: number;
+  canHandle(element: Element): boolean;
+  toRequestedField(element: Element): SelfFillRequestedField | undefined;
+  serialize(element: Element): SerializedSemanticField | undefined;
+  setValue?(element: Element, value: unknown): void;
 }
 
 export interface SemanticFormPayload {
@@ -148,6 +176,8 @@ export interface SemanticFormPayload {
   requester: string;
   purpose: string;
   retention: RetentionPolicy;
+  submitTo?: string;
+  fieldEntries?: SerializedSemanticField[];
   fields: Record<SemanticFieldId, SerializedSemanticField>;
   consent?: SerializedSemanticField;
   createdAt: string;
@@ -180,13 +210,20 @@ export interface SelfFillRuntimeConfig {
   consentMode?: "explicit" | "implicit";
   receipts?: boolean;
   document?: Document;
+  submitter?: SubmissionAdapter;
 }
 
 export interface RuntimeSubmitResult {
   ok: boolean;
   payload: SemanticFormPayload;
   submittedAt: string;
+  destination?: string;
+  status?: number;
+  error?: string;
+  responseBody?: unknown;
 }
+
+export type SubmissionAdapter = (payload: SemanticFormPayload) => Promise<RuntimeSubmitResult>;
 
 export interface CreateRequestInput {
   requester?: string;

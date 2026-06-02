@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@selffill/elements": "0.1.0",
+    "@selffill/registry": "0.1.0",
     "@selffill/runtime": "0.1.0",
     "@selffill/spec": "0.1.0",
     "@selffill/vault-local": "0.1.0"

@@ -1,7 +1,10 @@
 import { createReceiptSignature } from "@selffill/crypto";
 import {
   getFieldDefinition,
+  findSemanticFieldElements,
   maskFieldValue,
+  serializeSemanticElement,
+  setSemanticElementValue,
   toRequestedField,
   validateFieldValue
 } from "@selffill/registry";
@@ -14,6 +17,7 @@ import {
   SELFFILL_FIELD_RESPONSE,
   SELFFILL_REQUEST_FIELD,
   SELFFILL_SUBMIT,
+  SELFFILL_SUBMIT_RESULT,
   type ApprovedFieldPayload,
   type CreateRequestInput,
   type DecisionStatus,
@@ -28,6 +32,7 @@ import {
   type SemanticFormPayload,
   type SerializedSemanticField,
   type ShareMode,
+  type SubmissionAdapter,
   type VaultProvider
 } from "@selffill/spec";
 import { createLocalVaultProvider } from "@selffill/vault-local";
@@ -60,12 +65,13 @@ export function createSelfFillRuntime(config: SelfFillRuntimeConfig = {}): SelfF
   const requester = config.requester ?? defaultRequester();
   const consentMode = config.consentMode ?? "explicit";
   const receiptsEnabled = config.receipts ?? true;
+  const submitter = config.submitter ?? createNoopSubmitter();
 
   const requestHandler = (event: Event) => {
     const customEvent = event as CustomEvent<RuntimeEventDetail>;
     const target = event.target;
     const request = normalizeEventRequest(customEvent.detail, requester);
-    if (!request || !(target instanceof EventTarget)) {
+    if (!request || !canDispatchEvent(target)) {
       return;
     }
 
@@ -84,11 +90,20 @@ export function createSelfFillRuntime(config: SelfFillRuntimeConfig = {}): SelfF
   const submitHandler = (event: Event) => {
     const customEvent = event as CustomEvent<{ payload?: SemanticFormPayload }>;
     const payload = customEvent.detail?.payload;
-    if (!payload) {
+    const target = event.target;
+    if (!payload || !canDispatchEvent(target)) {
       return;
     }
 
-    void runtime.submit(payload);
+    void runtime.submit(payload).then((result) => {
+      target.dispatchEvent(
+        new CustomEvent(SELFFILL_SUBMIT_RESULT, {
+          bubbles: true,
+          composed: true,
+          detail: { result }
+        })
+      );
+    });
   };
 
   runtimeDocument?.addEventListener(SELFFILL_REQUEST_FIELD, requestHandler);
@@ -136,14 +151,16 @@ export function createSelfFillRuntime(config: SelfFillRuntimeConfig = {}): SelfF
       const purpose = formElement.getAttribute("purpose") ?? "unspecified";
       const retention = parseRetention(formElement.getAttribute("retention")) ?? "not_stored";
       const fields: Record<SemanticFieldId, SerializedSemanticField> = {};
+      const fieldEntries: SerializedSemanticField[] = [];
       let consent: SerializedSemanticField | undefined;
 
-      for (const element of findSemanticElements(formElement)) {
-        const serialized = serializeElement(element);
+      for (const element of findSemanticFieldElements(formElement)) {
+        const serialized = serializeSemanticElement(element);
         if (!serialized) {
           continue;
         }
 
+        fieldEntries.push(serialized);
         if (serialized.field === "consent.user.approval") {
           consent = serialized;
         }
@@ -156,17 +173,15 @@ export function createSelfFillRuntime(config: SelfFillRuntimeConfig = {}): SelfF
         requester,
         purpose,
         retention,
+        submitTo: formElement.getAttribute("submit-to") ?? undefined,
+        fieldEntries,
         fields,
         consent,
         createdAt: new Date().toISOString()
       };
     },
     async submit(formPayload: SemanticFormPayload): Promise<RuntimeSubmitResult> {
-      return {
-        ok: true,
-        payload: formPayload,
-        submittedAt: new Date().toISOString()
-      };
+      return submitter(formPayload);
     },
     async getReceipts(): Promise<SelfFillReceipt[]> {
       if (!vaultProvider.isUnlocked()) {
@@ -181,6 +196,19 @@ export function createSelfFillRuntime(config: SelfFillRuntimeConfig = {}): SelfF
   };
 
   return runtime;
+}
+
+function createNoopSubmitter(): SubmissionAdapter {
+  return async (payload) => ({
+    ok: true,
+    payload,
+    submittedAt: new Date().toISOString(),
+    destination: payload.submitTo
+  });
+}
+
+function canDispatchEvent(target: EventTarget | null): target is EventTarget {
+  return Boolean(target && typeof target.dispatchEvent === "function");
 }
 
 async function buildDecisions(
@@ -278,45 +306,6 @@ async function createReceipt(
   return {
     ...body,
     signature: await createReceiptSignature(body, previous)
-  };
-}
-
-function findSemanticElements(root: Element): Element[] {
-  return Array.from(
-    root.querySelectorAll(
-      "sf-field,sf-person-name,sf-email,sf-phone,sf-address,sf-date-of-birth,sf-consent"
-    )
-  );
-}
-
-function serializeElement(element: Element): SerializedSemanticField | undefined {
-  const method = (element as Element & { serialize?: () => SerializedSemanticField }).serialize;
-  if (typeof method === "function") {
-    return method.call(element);
-  }
-
-  const requested = toRequestedField(element);
-  if (!requested) {
-    return undefined;
-  }
-
-  const definition = getFieldDefinition(requested.field);
-  const label = requested.label ?? definition?.label ?? requested.field;
-  const rawValue = (element as HTMLInputElement).value ?? element.getAttribute("value") ?? "";
-  const value = requested.field === "consent.user.approval" ? element.hasAttribute("checked") : rawValue;
-  const required = requested.required ?? false;
-
-  return {
-    field: requested.field,
-    elementTag: requested.elementTag ?? element.tagName.toLowerCase(),
-    label,
-    required,
-    value,
-    purpose: requested.purpose,
-    retention: requested.retention,
-    sensitivity: requested.sensitivity,
-    schemaId: requested.schemaId,
-    validation: validateFieldValue(requested.field, value, required)
   };
 }
 
@@ -489,7 +478,7 @@ function showConsentModal(
                 <div class="sf-consent-row" data-field="${escapeHtml(input.field)}">
                   <label for="sf-consent-value-${index}">
                     ${escapeHtml(input.label)}
-                    <small>${escapeHtml(input.field)} · ${escapeHtml(input.sensitivity)}</small>
+                    <small>${escapeHtml(input.field)} - ${escapeHtml(input.sensitivity)}</small>
                   </label>
                   <output>${escapeHtml(input.maskedValue || "No vault value")}</output>
                   <input id="sf-consent-value-${index}" data-role="value" value="${escapeHtml(input.value == null ? "" : String(input.value))}" />
