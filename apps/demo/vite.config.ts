@@ -11,7 +11,8 @@ export default defineConfig({
       "@selffill/registry": rootPath("../../packages/registry/src/index.ts"),
       "@selffill/vault-local": rootPath("../../packages/vault-local/src/index.ts"),
       "@selffill/runtime": rootPath("../../packages/runtime/src/index.ts"),
-      "@selffill/elements": rootPath("../../packages/elements/src/index.ts")
+      "@selffill/elements": rootPath("../../packages/elements/src/index.ts"),
+      "@selffill/ipfs": rootPath("../../packages/ipfs/src/index.ts")
     }
   }
 });

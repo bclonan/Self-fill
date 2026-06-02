@@ -35,6 +35,7 @@ SelfFill v0.1 does not provide:
 - A registered `selffill://` protocol.
 - Browser extension isolation.
 - Cloud sync.
+- Public IPFS storage for plaintext user data.
 - Hardware-backed key storage.
 - Zero-knowledge proofs.
 - Legal non-repudiation.
@@ -71,6 +72,10 @@ Coordinates DOM events, vault reads, consent decisions, response generation, rec
 ### `@selffill/elements`
 
 Defines native Custom Elements, style-pack registration, and form/field behavior.
+
+### `@selffill/ipfs`
+
+Defines an optional read-only IPFS gateway adapter for public manifests, schemas, documentation, or encrypted backup references. It is not enabled by the core runtime and must not be used to publish plaintext vault values, form payloads, consent decisions, or receipts.
 
 ## 5. Protocol Version
 
@@ -698,6 +703,10 @@ Named controls without an inferred canonical field use `form.<normalized.name>`.
 ### Unknown Semantic Fields
 
 Unknown semantic fields are allowed and validate successfully unless an application registers validation metadata.
+
+### IPFS Inputs
+
+IPFS locators must use the `ipfs://` scheme. Query strings, fragments, unsafe path segments, and invalid CID shapes are rejected by the reference adapter. Gateway responses must satisfy configured MIME type, byte size, timeout, and optional CID allowlist controls.
 
 ## 27. Test Matrix
 

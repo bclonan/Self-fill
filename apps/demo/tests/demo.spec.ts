@@ -39,6 +39,8 @@ test("renders homepage and documents page", async ({ page }) => {
   await page.getByTestId("page-documents").click();
   await expect(page.getByRole("heading", { name: "SelfFill documents" })).toBeVisible();
   await expect(page.getByText("docs/rfc-0001-selffill-v0.1.md")).toBeVisible();
+  await expect(page.getByText("IPFS support")).toBeVisible();
+  await expect(page.getByText("docs/ipfs.md")).toBeVisible();
 
   await page.getByRole("button", { name: "Open console" }).click();
   await expect(page.getByRole("heading", { name: "Reference flows" })).toBeVisible();

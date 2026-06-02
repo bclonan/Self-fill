@@ -20,6 +20,9 @@
       "path": "./packages/elements"
     },
     {
+      "path": "./packages/ipfs"
+    },
+    {
       "path": "./apps/demo"
     }
   ]

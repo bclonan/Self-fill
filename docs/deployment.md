@@ -46,7 +46,13 @@ This repo is currently private. To publish packages later:
 2. Confirm package `exports`, `types`, and `dist` output.
 3. Run `npm run build`.
 4. Run package-level smoke tests from a separate fixture app.
-5. Publish packages in dependency order: `spec`, `crypto`, `registry`, `vault-local`, `runtime`, `elements`.
+5. Publish packages in dependency order: `spec`, `crypto`, `registry`, `vault-local`, `runtime`, `elements`, `ipfs`.
+
+## IPFS Deployment Notes
+
+`@selffill/ipfs` is optional. Production deployments that enable it should configure HTTPS gateways, CID allowlists, narrow MIME allowlists, small response size limits, and explicit timeouts.
+
+Do not publish plaintext SelfFill vault values, form payloads, consent decisions, receipts, passwords, key material, salts, nonces, or recovery secrets to public IPFS. Use IPFS only for public artifacts or encrypted backup blobs where keys remain outside IPFS.
 
 ## Application Submission Adapter
 

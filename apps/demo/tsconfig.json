@@ -23,6 +23,9 @@
     },
     {
       "path": "../../packages/elements"
+    },
+    {
+      "path": "../../packages/ipfs"
     }
   ],
   "include": ["src/**/*.ts", "tests/**/*.ts"]

@@ -24,6 +24,7 @@ The elements package is SSR-safe to import; browser registration no-ops until `H
 - `@selffill/vault-local`: local-first IndexedDB vault plus an in-memory test provider.
 - `@selffill/runtime`: request/consent/receipt/submission orchestration.
 - `@selffill/elements`: native Custom Elements that work in any frontend framework.
+- `@selffill/ipfs`: optional read-only IPFS gateway adapter for public manifests, schemas, docs, or encrypted backup references.
 - `@selffill/demo`: Vite reference console with job, medical, and school flows.
 
 ## Requirements
@@ -179,6 +180,7 @@ The e2e suite includes a narrow mobile overflow check and runs all reference flo
 - [SSR and reactivity](docs/ssr-and-reactivity.md)
 - [HTML adapters](docs/html-adapters.md)
 - [Style packs](docs/style-packs.md)
+- [IPFS support](docs/ipfs.md)
 - [Framework integration](docs/framework-integration.md)
 - [Framework examples](docs/framework-examples.md)
 - [Security and privacy](docs/security-and-privacy.md)

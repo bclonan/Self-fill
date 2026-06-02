@@ -52,6 +52,7 @@ SelfFill v0.1 does not define:
 - A registered URL scheme.
 - A browser extension security boundary.
 - Cloud synchronization.
+- Public IPFS storage for plaintext user data.
 - Hardware-backed key storage.
 - Legal notarization.
 - Zero-knowledge proofs.
@@ -113,6 +114,7 @@ The reference implementation is split into framework-neutral packages:
 - `@selffill/vault-local`: IndexedDB and memory vault providers.
 - `@selffill/runtime`: runtime orchestration for requests, consent, receipts, collection, and submit adapters.
 - `@selffill/elements`: native Custom Elements and style-pack APIs.
+- `@selffill/ipfs`: optional read-only IPFS gateway adapter for public manifests, schemas, docs, or encrypted backup references.
 - `@selffill/demo`: Vite reference app with job, medical, school, and native HTML flows.
 
 ## 8. Protocol Version
@@ -948,6 +950,8 @@ Recommended mitigations:
 - Do not log full semantic payloads in production.
 - Do not store vault passwords in application state.
 - Keep custom adapters small, deterministic, and tested.
+- Use IPFS only for public artifacts or encrypted blobs. Plaintext vault values, form payloads, consent decisions, receipts, passwords, key material, salts, nonces, and recovery secrets MUST NOT be published to public IPFS.
+- Treat IPFS gateway responses as untrusted remote input. Use HTTPS gateways, CID allowlists, MIME allowlists, byte limits, timeouts, and JSON validation.
 
 ## 33. Privacy Considerations
 
@@ -1597,6 +1601,7 @@ Implementation references in this repository:
 - [HTML adapters](html-adapters.md)
 - [Accessibility](accessibility.md)
 - [Style packs](style-packs.md)
+- [IPFS support](ipfs.md)
 - [Framework examples](framework-examples.md)
 - [Security and privacy](security-and-privacy.md)
 

@@ -8,7 +8,7 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "tsc -b packages/spec packages/crypto packages/registry packages/vault-local packages/runtime packages/elements && npm run build -w @selffill/demo",
+    "build": "tsc -b packages/spec packages/crypto packages/registry packages/vault-local packages/runtime packages/elements packages/ipfs && npm run build -w @selffill/demo",
     "dev": "npm run dev -w @selffill/demo",
     "preview": "npm run preview -w @selffill/demo",
     "test": "vitest run",

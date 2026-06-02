@@ -199,6 +199,11 @@ app.innerHTML = `
             <code>docs/style-packs.md</code>
           </article>
           <article class="doc-card">
+            <h3>IPFS support</h3>
+            <p>Secure read-only gateway adapter for public docs, manifests, schemas, or encrypted backup references.</p>
+            <code>docs/ipfs.md</code>
+          </article>
+          <article class="doc-card">
             <h3>Security and deployment</h3>
             <p>Local-first privacy boundaries, encrypted backups, explicit submitters, verification commands, and deployment notes.</p>
             <code>docs/security-and-privacy.md</code>
