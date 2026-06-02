@@ -61,7 +61,7 @@ button {
   width: 42px;
   height: 42px;
   border-radius: 8px;
-  background: #0f766e;
+  background: #064e3b;
   color: #ffffff;
   font-weight: 800;
 }
@@ -75,7 +75,7 @@ button {
 
 .brand p {
   margin: 2px 0 0;
-  color: #64748b;
+  color: #334155;
   font-size: 12px;
 }
 
@@ -87,6 +87,29 @@ button {
 .panel h2 {
   margin: 0;
   font-size: 14px;
+}
+
+.page-nav {
+  display: grid;
+  gap: 8px;
+}
+
+.page-link {
+  min-height: 38px;
+  border: 1px solid #a9b8cd;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #172033;
+  padding: 0 12px;
+  text-align: left;
+  font: inherit;
+  font-weight: 650;
+}
+
+.page-link[aria-current="page"] {
+  background: #203047;
+  border-color: #203047;
+  color: #ffffff;
 }
 
 .stack {
@@ -138,8 +161,8 @@ button {
 }
 
 .button.primary {
-  background: #0f766e;
-  border-color: #0f766e;
+  background: #064e3b;
+  border-color: #064e3b;
   color: #ffffff;
 }
 
@@ -154,10 +177,21 @@ button {
   border-radius: 6px;
   background: #f8fafc;
   border: 1px solid #d7dee9;
-  color: #475569;
+  color: #334155;
   padding: 8px 10px;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+.button:focus-visible,
+.page-link:focus-visible,
+.tab:focus-visible,
+.vault-field-chip:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
 }
 
 .main {
@@ -179,6 +213,137 @@ button {
 .workspace-header h2 {
   margin: 0;
   font-size: 18px;
+}
+
+.home-page,
+.documents-page,
+.console-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(280px, 1.05fr);
+  gap: 18px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.home-copy,
+.home-section,
+.docs-reference {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.home-copy h2 {
+  margin: 0;
+  max-width: 760px;
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: 1.05;
+}
+
+.home-copy p,
+.feature-card p,
+.doc-card p {
+  margin: 0;
+  color: #334155;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.action-row .button,
+.compact-action {
+  width: auto;
+}
+
+.protocol-visual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-content: center;
+  border: 1px solid #c7d2e4;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 16px;
+  min-width: 0;
+}
+
+.protocol-node {
+  min-height: 74px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #aebcd0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #172033;
+  padding: 10px;
+  text-align: center;
+  font-weight: 750;
+}
+
+.protocol-node:nth-child(3) {
+  grid-column: 1 / -1;
+  background: #ecfdf5;
+  border-color: #047857;
+}
+
+.feature-grid,
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.feature-card,
+.doc-card {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #c7d2e4;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 14px;
+  min-width: 0;
+}
+
+.feature-card h4,
+.doc-card h3,
+.home-section h3,
+.docs-reference h3 {
+  margin: 0;
+}
+
+.doc-card code {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  background: #eef3f8;
+  color: #172033;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.code-sample {
+  max-height: none;
+  white-space: pre-wrap;
 }
 
 .tabs {
@@ -296,6 +461,12 @@ pre {
   min-width: 0;
 }
 
+.native-block label span {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 450;
+}
+
 .native-block input,
 .native-block textarea,
 .native-block select {
@@ -345,6 +516,10 @@ pre {
   .grid {
     grid-template-columns: 1fr;
   }
+
+  .home-hero {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {
@@ -369,6 +544,20 @@ pre {
   .workspace-header {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .action-row,
+  .action-row .button,
+  .compact-action {
+    width: 100%;
+  }
+
+  .protocol-visual {
+    grid-template-columns: 1fr;
+  }
+
+  .protocol-node:nth-child(3) {
+    grid-column: auto;
   }
 
   .tabs {

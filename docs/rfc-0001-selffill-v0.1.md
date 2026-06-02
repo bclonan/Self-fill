@@ -267,11 +267,71 @@ The reference package defines:
 
 Elements MUST be native Custom Elements. Core packages MUST NOT depend on React, Vue, AstroJS, Svelte, Lit, or another framework.
 
+The elements package MUST be safe to import in SSR runtimes where `window`, `document`, `HTMLElement`, and `customElements` are unavailable. In those environments, Custom Element definition MUST no-op.
+
 Named elements map to canonical fields. `<sf-field>` is the escape hatch for fields not covered by named elements:
 
 ```html
 <sf-field semantic="business.tax.ein" required></sf-field>
 ```
+
+Field elements MUST accept accessible metadata through attributes, JavaScript properties, and named slots.
+
+Attributes:
+
+- `label`
+- `aria-label`
+- `helptext` or `help-text`
+- `warning` or `warning-text`
+- `validation-message` or `invalid-message`
+- `no-default-warning`
+- `required`
+- `disabled`
+- `readonly`
+
+Properties:
+
+- `label`
+- `helpText`
+- `warningText`
+- `validationMessage`
+- `required`
+- `disabled`
+- `readOnly`
+
+Field slots:
+
+- `label`
+- `help`
+- `warning`
+
+Example:
+
+```html
+<sf-email
+  label="Work email"
+  helptext="Use the inbox where the hiring team can reach you."
+  warning="This value will be reviewed before sharing."
+  validation-message="Enter a valid work email."
+  required
+></sf-email>
+```
+
+Example with slots:
+
+```html
+<sf-email required>
+  <span slot="label">Work email <strong>required</strong></span>
+  <span slot="help">Use an inbox you check daily.</span>
+  <span slot="warning">This is shared only after consent review.</span>
+</sf-email>
+```
+
+Form elements MUST accept accessible title and help text through `label`, `helptext`, `help-text`, `.label`, `.helpText`, and the `title` and `help` slots.
+
+Field and form elements MUST update their rendered shadow UI when observed attributes, supported properties, or named slot content change after mount.
+
+Generic `<sf-field>` MUST support `type`, `input`, and `input-kind` values of `text`, `email`, `tel`, `date`, `textarea`, and `checkbox`. Unknown values MUST fall back to text.
 
 ## 15. Native HTML Controls
 
@@ -796,16 +856,38 @@ Style packs SHOULD be responsive. They SHOULD avoid forcing a one-size-fits-all 
 
 ## 30. Accessibility Requirements
 
-SelfFill elements SHOULD render accessible internal controls with:
+SelfFill elements MUST render accessible internal controls with:
 
-- labels
-- descriptions
-- validation messages
-- standard input semantics
-- keyboard-accessible buttons
-- visible focus styles when a style pack is active
+- labels connected through `aria-labelledby`.
+- help text connected through `aria-describedby`.
+- warning text connected through `aria-describedby`.
+- validation messages connected through `aria-errormessage`.
+- `aria-required` synced with required state.
+- `aria-invalid` synced with validation state.
+- native `required`, `disabled`, and `readonly` semantics where applicable.
+- `role="alert"` for validation messages.
+- `role="status"` for warnings.
+- keyboard-accessible fill buttons with explicit accessible names.
 
-Consent UI SHOULD use `role="dialog"` and `aria-modal="true"`.
+SelfFill SHOULD target WCAG 2.2 AAA-oriented component defaults where the host application does not override them. Full-page AAA conformance still depends on host page content, language, focus order, styling, and custom adapters.
+
+Default warnings MUST be generated for:
+
+- `high` sensitivity fields.
+- `restricted` sensitivity fields.
+- fields with `retention="receiver_controlled"`.
+
+Custom warning text MUST override default warning text. `no-default-warning` MUST suppress generated warnings.
+
+Consent UI SHOULD use:
+
+- `role="dialog"`.
+- `aria-modal="true"`.
+- accessible title and description references.
+- high-contrast text and controls.
+- visible focus indicators.
+- focus containment while open.
+- Escape handling that denies or cancels sharing.
 
 Applications using native controls are responsible for normal HTML accessibility: associated labels, required indicators, validation messages, and keyboard support.
 
@@ -900,6 +982,11 @@ A v0.1 compatible implementation MUST:
 - Preserve ordered repeated fields in `fieldEntries`.
 - Keep core elements independent from frontend frameworks.
 - Keep core elements styleless by default.
+- Import safely in server-side rendering runtimes.
+- No-op Custom Element definition when browser globals are unavailable.
+- React to supported attribute, property, and slot changes after mount.
+- Provide accessible labels, help text, warnings, and validation messages by default.
+- Accept labels, help text, warnings, and validation messages through attributes, properties, and named slots.
 - Treat file autofill as a no-op.
 - Avoid reading the vault while locked.
 - Avoid writing receipts while locked.
@@ -980,8 +1067,17 @@ Create `index.html`:
         retention="30_days"
         submit-to="/api/applications"
       >
-        <sf-person-name required></sf-person-name>
-        <sf-email required></sf-email>
+        <sf-person-name
+          label="Legal name"
+          helptext="Use the name you want associated with this application."
+          required
+        ></sf-person-name>
+        <sf-email
+          label="Work email"
+          helptext="Use an inbox where the hiring team can reach you."
+          validation-message="Enter a valid email address."
+          required
+        ></sf-email>
         <sf-phone></sf-phone>
 
         <section data-sf-context="work-eligibility" data-sf-label="Work eligibility">
@@ -1204,6 +1300,12 @@ type SelfFillElementProps = React.DetailedHTMLProps<
   semantic?: string;
   type?: string;
   label?: string;
+  helptext?: string;
+  "help-text"?: string;
+  warning?: string;
+  "warning-text"?: string;
+  "validation-message"?: string;
+  "invalid-message"?: string;
   required?: boolean | string;
   "submit-to"?: string;
   "data-sf-field"?: string;
@@ -1245,8 +1347,13 @@ export function ApplicationForm() {
   return (
     <main>
       <sf-form purpose="job_application" retention="30_days" submit-to="/api/jobs">
-        <sf-person-name required />
-        <sf-email required />
+        <sf-person-name label="Legal name" helptext="Use your application name." required />
+        <sf-email
+          label="Work email"
+          helptext="Use the inbox where the hiring team can reach you."
+          validation-message="Enter a valid work email."
+          required
+        />
         <sf-phone />
 
         <section data-sf-context="candidate-preferences">
@@ -1488,6 +1595,7 @@ Implementation references in this repository:
 - [Full specification](full-specification.md)
 - [Protocol v0.1](protocol.md)
 - [HTML adapters](html-adapters.md)
+- [Accessibility](accessibility.md)
 - [Style packs](style-packs.md)
 - [Framework examples](framework-examples.md)
 - [Security and privacy](security-and-privacy.md)

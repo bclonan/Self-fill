@@ -24,8 +24,18 @@ registerSelfFillStylePack({
   fieldCss: `
     :host { display: block; }
     [part~="field"] { display: grid; gap: 8px; }
+    [part~="warning"] { color: #5f3b00; }
     [part~="control"] { display: grid; gap: 8px; }
     [part~="input"] { width: 100%; box-sizing: border-box; }
+    [part~="input"]:focus-visible,
+    [part~="button"]:focus-visible {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 2px;
+    }
+    [part~="error"] {
+      color: #7f1d1d;
+      font-weight: 650;
+    }
   `,
   formCss: `
     :host { display: block; }
@@ -53,6 +63,8 @@ Field elements expose:
 - `field`
 - `label`
 - `description`
+- `help-text`
+- `warning`
 - `control`
 - `input`
 - `textarea`
@@ -60,12 +72,15 @@ Field elements expose:
 - `button`
 - `fill-button`
 - `error`
+- `validation-message`
+- `required-indicator`
 
 Form elements expose:
 
 - `header`
 - `title`
 - `meta`
+- `help-text`
 - `content`
 - `actions`
 - `button`

@@ -29,9 +29,18 @@ app.innerHTML = `
         <div class="brand-mark" aria-hidden="true">SF</div>
         <div>
           <h1>SelfFill v0.1</h1>
-          <p>Semantic form protocol console</p>
+          <p>Semantic form protocol platform</p>
         </div>
       </div>
+
+      <section class="panel" aria-labelledby="page-nav-title">
+        <h2 id="page-nav-title">Pages</h2>
+        <nav class="page-nav" aria-label="Primary pages">
+          <button class="page-link" data-testid="page-home" data-page="home" type="button">Home</button>
+          <button class="page-link" data-testid="page-console" data-page="console" type="button">Demo console</button>
+          <button class="page-link" data-testid="page-documents" data-page="documents" type="button">Documents</button>
+        </nav>
+      </section>
 
       <section class="panel" aria-labelledby="style-pack-title">
         <h2 id="style-pack-title">Style pack</h2>
@@ -89,88 +98,209 @@ app.innerHTML = `
     </aside>
 
     <main class="main">
-      <div class="workspace-header">
-        <h2>Reference flows</h2>
-        <nav class="tabs" aria-label="Demo forms">
-          <button class="tab" data-tab="job" aria-selected="true" type="button">Job</button>
-          <button class="tab" data-tab="medical" aria-selected="false" type="button">Medical</button>
-          <button class="tab" data-tab="school" aria-selected="false" type="button">School</button>
-          <button class="tab" data-tab="native" aria-selected="false" type="button">Native HTML</button>
-        </nav>
-      </div>
+      <section class="home-page" data-page-panel="home" aria-labelledby="home-title">
+        <div class="home-hero">
+          <div class="home-copy">
+            <p class="eyebrow">Reference platform</p>
+            <h2 id="home-title">Semantic forms for user-owned data</h2>
+            <p>
+              SelfFill v0.1 combines framework-neutral Web Components, native HTML adapters,
+              explicit consent, an encrypted local vault, SSR-safe imports, and local audit receipts.
+            </p>
+            <div class="action-row">
+              <button class="button primary" data-go-page="console" type="button">Open demo console</button>
+              <button class="button" data-go-page="documents" type="button">Read documents</button>
+            </div>
+          </div>
+          <div class="protocol-visual" aria-label="SelfFill protocol flow">
+            <div class="protocol-node">Semantic markup</div>
+            <div class="protocol-node">Adapter registry</div>
+            <div class="protocol-node">Consent runtime</div>
+            <div class="protocol-node">Encrypted vault</div>
+            <div class="protocol-node">Audit receipt</div>
+          </div>
+        </div>
 
-      <div class="grid">
-        <section data-panel="job">
-          <sf-form id="job-form" purpose="job_application" retention="not_stored">
-            <sf-person-name required></sf-person-name>
-            <sf-email required purpose="contact"></sf-email>
-            <sf-phone purpose="recruiter_contact"></sf-phone>
-            <sf-address type="home" purpose="tax_and_offer_documents"></sf-address>
-            <sf-consent required checked></sf-consent>
-          </sf-form>
+        <section class="home-section" aria-labelledby="platform-title">
+          <h3 id="platform-title">Platform surface</h3>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <h4>Works in any framework</h4>
+              <p>Use native Custom Elements in React, Vue, AstroJS, SSR, or basic HTML.</p>
+            </article>
+            <article class="feature-card">
+              <h4>Handles native controls</h4>
+              <p>Inputs, textareas, selects, checkboxes, radios, numbers, files, and semantic blocks participate through adapters.</p>
+            </article>
+            <article class="feature-card">
+              <h4>Accessible by default</h4>
+              <p>Labels, help text, warnings, validation state, focus, and consent review are part of the default contract.</p>
+            </article>
+            <article class="feature-card">
+              <h4>Local-first trust model</h4>
+              <p>Values stay in the local encrypted vault until explicit consent produces a response and receipt.</p>
+            </article>
+          </div>
         </section>
 
-        <section data-panel="medical" hidden>
-          <sf-form id="medical-form" purpose="doctor_intake" retention="session_only">
-            <sf-person-name required></sf-person-name>
-            <sf-date-of-birth required purpose="patient_identity"></sf-date-of-birth>
-            <sf-email purpose="portal_invitation"></sf-email>
-            <sf-phone purpose="appointment_updates"></sf-phone>
-            <sf-field semantic="health.insurance.card" required></sf-field>
-            <sf-consent required checked></sf-consent>
-          </sf-form>
+        <section class="home-section" aria-labelledby="snippet-title">
+          <h3 id="snippet-title">Author semantic forms</h3>
+          <pre class="code-sample"><code>&lt;sf-form purpose="job_application" retention="30_days"&gt;
+  &lt;sf-person-name label="Full name" required&gt;&lt;/sf-person-name&gt;
+  &lt;sf-email label="Email" validation-message="Enter a valid email." required&gt;&lt;/sf-email&gt;
+  &lt;sf-consent required&gt;&lt;/sf-consent&gt;
+&lt;/sf-form&gt;</code></pre>
         </section>
+      </section>
 
-        <section data-panel="school" hidden>
-          <sf-form id="school-form" purpose="student_registration" retention="30_days">
-            <sf-person-name label="Student name" required></sf-person-name>
-            <sf-address type="current" required purpose="district_residency"></sf-address>
-            <sf-email label="Guardian email" purpose="school_contact"></sf-email>
-            <sf-field semantic="student.guardian.phone.primary" required></sf-field>
-            <sf-consent required checked></sf-consent>
-          </sf-form>
+      <section class="documents-page" data-page-panel="documents" aria-labelledby="documents-title" hidden>
+        <div class="workspace-header">
+          <div>
+            <p class="eyebrow">Documentation</p>
+            <h2 id="documents-title">SelfFill documents</h2>
+          </div>
+          <button class="button primary compact-action" data-go-page="console" type="button">Open console</button>
+        </div>
+
+        <div class="docs-grid">
+          <article class="doc-card">
+            <h3>RFC 0001</h3>
+            <p>Protocol goals, terminology, event contracts, conformance rules, examples, and future RFCs.</p>
+            <code>docs/rfc-0001-selffill-v0.1.md</code>
+          </article>
+          <article class="doc-card">
+            <h3>Full specification</h3>
+            <p>Normative package behavior, adapters, form payloads, receipts, responsive rules, SSR, and edge cases.</p>
+            <code>docs/full-specification.md</code>
+          </article>
+          <article class="doc-card">
+            <h3>Accessibility</h3>
+            <p>Labels, help text, custom warnings, default warnings, validation messages, slots, props, and AAA-oriented guidance.</p>
+            <code>docs/accessibility.md</code>
+          </article>
+          <article class="doc-card">
+            <h3>SSR and reactivity</h3>
+            <p>Server-safe imports, hydration behavior, client runtime setup, observed attributes, slots, and generic field types.</p>
+            <code>docs/ssr-and-reactivity.md</code>
+          </article>
+          <article class="doc-card">
+            <h3>Framework examples</h3>
+            <p>Copy-paste examples for basic HTML, custom styles, React, Vue, and AstroJS.</p>
+            <code>docs/framework-examples.md</code>
+          </article>
+          <article class="doc-card">
+            <h3>HTML adapters</h3>
+            <p>Native controls, semantic blocks, custom design-system adapters, radio groups, multi-select, files, and fallbacks.</p>
+            <code>docs/html-adapters.md</code>
+          </article>
+          <article class="doc-card">
+            <h3>Style packs</h3>
+            <p>Styleless core behavior, shadow parts, attachable packs, responsive rules, focus states, and high-contrast demo packs.</p>
+            <code>docs/style-packs.md</code>
+          </article>
+          <article class="doc-card">
+            <h3>Security and deployment</h3>
+            <p>Local-first privacy boundaries, encrypted backups, explicit submitters, verification commands, and deployment notes.</p>
+            <code>docs/security-and-privacy.md</code>
+          </article>
+        </div>
+
+        <section class="docs-reference" aria-labelledby="quickstart-title">
+          <h3 id="quickstart-title">Install and verify</h3>
+          <pre class="code-sample"><code>npm install
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+npm audit</code></pre>
         </section>
+      </section>
 
-        <section data-panel="native" hidden>
-          <sf-form id="native-form" purpose="native_html_profile_update" retention="session_only">
-            <section class="native-block" data-sf-context="native-html-profile" data-sf-purpose="profile_update" aria-label="Native profile fields">
-              <label>
-                Full name
-                <input data-testid="native-name" data-sf-field="person.name.full" name="full_name" required />
-              </label>
-              <label>
-                Email
-                <input data-testid="native-email" type="email" name="email" required />
-              </label>
-              <label>
-                Phone
-                <input data-testid="native-phone" type="tel" autocomplete="tel" name="phone" />
-              </label>
-              <label>
-                Home address
-                <textarea data-testid="native-address" data-sf-field="person.address.home" name="home_address"></textarea>
-              </label>
-              <label>
-                Preferred contact
-                <select data-testid="native-contact-method" name="preferred_contact">
-                  <option value="email">Email</option>
-                  <option value="phone">Phone</option>
-                  <option value="mail">Mail</option>
-                </select>
-              </label>
-              <label class="native-inline">
-                <input data-testid="native-consent" data-sf-field="consent.user.approval" type="checkbox" checked required />
-                Consent to share this profile update
-              </label>
-            </section>
-          </sf-form>
-        </section>
+      <section class="console-page" data-page-panel="console" aria-labelledby="console-title" hidden>
+        <div class="workspace-header">
+          <h2 id="console-title">Reference flows</h2>
+          <nav class="tabs" aria-label="Demo forms">
+            <button class="tab" data-tab="job" aria-selected="true" type="button">Job</button>
+            <button class="tab" data-tab="medical" aria-selected="false" type="button">Medical</button>
+            <button class="tab" data-tab="school" aria-selected="false" type="button">School</button>
+            <button class="tab" data-tab="native" aria-selected="false" type="button">Native HTML</button>
+          </nav>
+        </div>
 
-        <aside class="output-panel" aria-labelledby="output-title">
-          <h3 id="output-title">Protocol output</h3>
-          <pre data-testid="protocol-output" id="protocol-output">{}</pre>
-        </aside>
-      </div>
+        <div class="grid">
+          <section data-panel="job">
+            <sf-form id="job-form" label="Job application" helptext="Review each field before sharing with the employer." purpose="job_application" retention="not_stored">
+              <sf-person-name label="Full name" helptext="Use the name you want associated with this application." required></sf-person-name>
+              <sf-email label="Email address" helptext="Use an inbox where recruiters can reach you." validation-message="Enter a valid email address." required purpose="contact"></sf-email>
+              <sf-phone label="Phone number" helptext="Optional phone number for recruiter follow-up." purpose="recruiter_contact"></sf-phone>
+              <sf-address type="home" label="Home address" warning="Home address is sensitive. Share it only if offer or tax paperwork requires it." purpose="tax_and_offer_documents"></sf-address>
+              <sf-consent label="Consent" helptext="Approve only after reviewing the fields and retention policy." required checked></sf-consent>
+            </sf-form>
+          </section>
+
+          <section data-panel="medical" hidden>
+            <sf-form id="medical-form" label="Medical intake" helptext="Restricted fields require extra review before sharing." purpose="doctor_intake" retention="session_only">
+              <sf-person-name label="Patient name" helptext="Use the name on the appointment." required></sf-person-name>
+              <sf-date-of-birth label="Date of birth" warning="Birth date is sensitive identity data." required purpose="patient_identity"></sf-date-of-birth>
+              <sf-email label="Portal email" helptext="Used for patient portal invitations." purpose="portal_invitation"></sf-email>
+              <sf-phone label="Appointment phone" helptext="Used for appointment updates." purpose="appointment_updates"></sf-phone>
+              <sf-field semantic="health.insurance.card" label="Insurance card" validation-message="Enter insurance details or deny this field." required></sf-field>
+              <sf-consent label="Consent" helptext="Share only the medical fields you approve." required checked></sf-consent>
+            </sf-form>
+          </section>
+
+          <section data-panel="school" hidden>
+            <sf-form id="school-form" label="School registration" helptext="Student and guardian fields are shared for registration review." purpose="student_registration" retention="30_days">
+              <sf-person-name label="Student name" helptext="Use the student's enrollment name." required></sf-person-name>
+              <sf-address type="current" label="Current address" warning="Current address is used for district residency review." required purpose="district_residency"></sf-address>
+              <sf-email label="Guardian email" helptext="Used for school contact." purpose="school_contact"></sf-email>
+              <sf-field semantic="student.guardian.phone.primary" label="Guardian phone" helptext="Use the number the school should call first." required></sf-field>
+              <sf-consent label="Consent" helptext="Approve only after reviewing all student and guardian fields." required checked></sf-consent>
+            </sf-form>
+          </section>
+
+          <section data-panel="native" hidden>
+            <sf-form id="native-form" purpose="native_html_profile_update" retention="session_only">
+              <section class="native-block" data-sf-context="native-html-profile" data-sf-purpose="profile_update" aria-label="Native profile fields">
+                <label>
+                  Full name
+                  <input data-testid="native-name" data-sf-field="person.name.full" name="full_name" aria-describedby="native-name-help" required />
+                  <span id="native-name-help">Native controls use normal HTML labeling and descriptions.</span>
+                </label>
+                <label>
+                  Email
+                  <input data-testid="native-email" type="email" name="email" required />
+                </label>
+                <label>
+                  Phone
+                  <input data-testid="native-phone" type="tel" autocomplete="tel" name="phone" />
+                </label>
+                <label>
+                  Home address
+                  <textarea data-testid="native-address" data-sf-field="person.address.home" name="home_address"></textarea>
+                </label>
+                <label>
+                  Preferred contact
+                  <select data-testid="native-contact-method" name="preferred_contact">
+                    <option value="email">Email</option>
+                    <option value="phone">Phone</option>
+                    <option value="mail">Mail</option>
+                  </select>
+                </label>
+                <label class="native-inline">
+                  <input data-testid="native-consent" data-sf-field="consent.user.approval" type="checkbox" checked required />
+                  Consent to share this profile update
+                </label>
+              </section>
+            </sf-form>
+          </section>
+
+          <aside class="output-panel" aria-labelledby="output-title">
+            <h3 id="output-title">Protocol output</h3>
+            <pre data-testid="protocol-output" id="protocol-output">{}</pre>
+          </aside>
+        </div>
+      </section>
     </main>
   </div>
 `;
@@ -183,10 +313,35 @@ const fieldValue = document.querySelector<HTMLTextAreaElement>("#vault-field-val
 const fieldList = document.querySelector<HTMLDivElement>("#vault-field-list")!;
 const backupJson = document.querySelector<HTMLTextAreaElement>("#backup-json")!;
 const stylePackSelect = document.querySelector<HTMLSelectElement>("#style-pack-select")!;
+const pageButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-page]"));
+const pagePanels = Array.from(document.querySelectorAll<HTMLElement>("[data-page-panel]"));
 
 populateStylePackSelect();
 populateFieldSelect();
 applySelfFillStylePack(stylePackSelect.value);
+showPage(getPageFromHash());
+
+window.addEventListener("hashchange", () => {
+  showPage(getPageFromHash());
+});
+
+for (const button of pageButtons) {
+  button.addEventListener("click", () => {
+    const page = parsePage(button.dataset.page);
+    if (page) {
+      navigateToPage(page);
+    }
+  });
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-go-page]")) {
+  button.addEventListener("click", () => {
+    const page = parsePage(button.dataset.goPage);
+    if (page) {
+      navigateToPage(page);
+    }
+  });
+}
 
 stylePackSelect.addEventListener("change", () => {
   applySelfFillStylePack(stylePackSelect.value);
@@ -304,6 +459,40 @@ document.addEventListener(SELFFILL_SUBMIT_RESULT, async (event) => {
   writeOutput(result);
   await refreshReceipts();
 });
+
+type AppPage = "home" | "console" | "documents";
+
+function parsePage(value: string | undefined): AppPage | undefined {
+  if (value === "home" || value === "console" || value === "documents") {
+    return value;
+  }
+
+  return undefined;
+}
+
+function getPageFromHash(): AppPage {
+  return parsePage(globalThis.location.hash.replace(/^#/, "")) ?? "home";
+}
+
+function navigateToPage(page: AppPage): void {
+  if (getPageFromHash() === page) {
+    showPage(page);
+    return;
+  }
+
+  globalThis.location.hash = page;
+}
+
+function showPage(page: AppPage): void {
+  for (const button of pageButtons) {
+    const isCurrent = button.dataset.page === page;
+    button.setAttribute("aria-current", isCurrent ? "page" : "false");
+  }
+
+  for (const panel of pagePanels) {
+    panel.hidden = panel.dataset.pagePanel !== page;
+  }
+}
 
 function getPassword(): string {
   return document.querySelector<HTMLInputElement>("#vault-password")?.value || "demo-password";

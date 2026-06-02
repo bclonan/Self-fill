@@ -365,11 +365,16 @@ function showConsentModal(
   inputs: ConsentDecisionInput[]
 ): Promise<SelfFillDecision[]> {
   return new Promise((resolve) => {
+    const HTMLElementRef = globalThis.HTMLElement;
+    const previousFocus =
+      typeof HTMLElementRef === "function" && runtimeDocument.activeElement instanceof HTMLElementRef
+        ? runtimeDocument.activeElement
+        : undefined;
     const overlay = runtimeDocument.createElement("div");
     overlay.className = "sf-consent-overlay";
     overlay.dataset.testid = "sf-consent-modal";
     overlay.innerHTML = `
-      <div class="sf-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-consent-title">
+      <div class="sf-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-consent-title" aria-describedby="sf-consent-description" tabindex="-1">
         <style>
           .sf-consent-overlay {
             position: fixed;
@@ -409,7 +414,7 @@ function showConsentModal(
           }
           .sf-consent-header p {
             margin: 0;
-            color: #475569;
+            color: #334155;
             font-size: 13px;
           }
           .sf-consent-body {
@@ -430,7 +435,7 @@ function showConsentModal(
           .sf-consent-row small {
             display: block;
             margin-top: 4px;
-            color: #64748b;
+            color: #334155;
             font-weight: 450;
           }
           .sf-consent-row input,
@@ -445,7 +450,7 @@ function showConsentModal(
           }
           .sf-consent-row output {
             font-size: 12px;
-            color: #475569;
+            color: #334155;
           }
           .sf-consent-actions button {
             border: 1px solid #9fb0c6;
@@ -457,9 +462,16 @@ function showConsentModal(
             cursor: pointer;
           }
           .sf-consent-actions [data-action="approve"] {
-            background: #0f766e;
+            background: #064e3b;
             color: #ffffff;
-            border-color: #0f766e;
+            border-color: #064e3b;
+          }
+          .sf-consent-row input:focus-visible,
+          .sf-consent-row select:focus-visible,
+          .sf-consent-actions button:focus-visible,
+          .sf-consent-dialog:focus-visible {
+            outline: 3px solid #1d4ed8;
+            outline-offset: 2px;
           }
           @media (max-width: 720px) {
             .sf-consent-row {
@@ -469,7 +481,7 @@ function showConsentModal(
         </style>
         <div class="sf-consent-header">
           <h2 id="sf-consent-title">Review SelfFill request</h2>
-          <p>${escapeHtml(request.requester)} is asking for ${inputs.length} field(s) for ${escapeHtml(request.purpose)}. Retention: ${escapeHtml(request.retention)}.</p>
+          <p id="sf-consent-description">${escapeHtml(request.requester)} is asking for ${inputs.length} field(s) for ${escapeHtml(request.purpose)}. Retention: ${escapeHtml(request.retention)}.</p>
         </div>
         <div class="sf-consent-body">
           ${inputs
@@ -519,13 +531,49 @@ function showConsentModal(
       });
 
       overlay.remove();
+      previousFocus?.focus();
       resolve(decisions);
     };
+
+    const getFocusable = () =>
+      Array.from(
+        overlay.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => !element.hasAttribute("hidden"));
+
+    overlay.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        finish(true);
+        return;
+      }
+
+      if (event.key !== "Tab") {
+        return;
+      }
+
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable.at(-1)!;
+      if (event.shiftKey && runtimeDocument.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && runtimeDocument.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
 
     overlay.querySelector('[data-action="approve"]')?.addEventListener("click", () => finish(false));
     overlay.querySelector('[data-action="deny"]')?.addEventListener("click", () => finish(true));
 
     runtimeDocument.body.append(overlay);
+    (overlay.querySelector('[data-action="approve"]') as HTMLElement | null)?.focus();
   });
 }
 

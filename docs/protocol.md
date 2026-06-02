@@ -2,7 +2,7 @@
 
 SelfFill v0.1 is a JSON, DOM event, and runtime contract. It is not a browser-registered URL scheme.
 
-For the RFC proposal, see [RFC 0001](rfc-0001-selffill-v0.1.md). For the complete implementation behavior, see [Full specification](full-specification.md).
+For the RFC proposal, see [RFC 0001](rfc-0001-selffill-v0.1.md). For the complete implementation behavior, see [Full specification](full-specification.md). For field labeling, help text, warnings, and validation UX, see [Accessibility](accessibility.md).
 
 ## Event Contract
 

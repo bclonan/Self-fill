@@ -580,6 +580,7 @@ function emitValueEvents(element: Element): void {
 function getElementLabel(element: Element): string | undefined {
   return (
     getFirstAttribute(element, ["label", "aria-label", "data-sf-label", "placeholder", "title"]) ??
+    getNamedSlotText(element, "label") ??
     getAssociatedLabel(element) ??
     getControlName(element)
   );
@@ -667,6 +668,17 @@ function getFirstAttribute(element: Element, names: string[]): string | null {
   }
 
   return null;
+}
+
+function getNamedSlotText(element: Element, slotName: string): string | undefined {
+  const text = Array.from(element.children)
+    .filter((child) => child.getAttribute("slot") === slotName)
+    .map((child) => child.textContent ?? "")
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return text || undefined;
 }
 
 function inferNativeField(element: Element): SemanticFieldId | undefined {

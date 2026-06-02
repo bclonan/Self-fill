@@ -560,6 +560,50 @@ Built-in elements:
 
 Core elements are styleless by default and expose shadow parts for styling.
 
+Field accessibility attributes:
+
+- `label`
+- `aria-label`
+- `helptext`
+- `help-text`
+- `warning`
+- `warning-text`
+- `validation-message`
+- `invalid-message`
+- `no-default-warning`
+- `required`
+- `disabled`
+- `readonly`
+
+Field accessibility properties:
+
+- `label`
+- `helpText`
+- `warningText`
+- `validationMessage`
+- `required`
+- `disabled`
+- `readOnly`
+
+Field slots:
+
+- `label`
+- `help`
+- `warning`
+
+Form accessibility attributes and properties:
+
+- `label`
+- `helptext`
+- `help-text`
+- `.label`
+- `.helpText`
+
+Form slots:
+
+- `title`
+- `help`
+
 Field helpers:
 
 - `requestValue()`
@@ -571,6 +615,8 @@ Field helpers:
 Form helper:
 
 - `collectPayload()`
+
+Fields must connect internal controls to label, help, warning, and validation surfaces with ARIA. Required, invalid, disabled, and readonly states must be reflected onto the internal control where the control type supports them.
 
 ## 24. Style Packs
 
@@ -598,6 +644,26 @@ Conformance checks include:
 - all demo flows pass on a Pixel 5 mobile profile.
 
 Style packs should include mobile breakpoints for form actions and field controls.
+
+## 25.1 Accessibility Requirements
+
+SelfFill targets WCAG 2.2 AAA-oriented component defaults where the host application does not override them. Full page AAA conformance depends on host page content, language, focus order, custom adapters, and attached styles.
+
+Field elements must render:
+
+- an accessible label connected with `aria-labelledby`.
+- help text connected with `aria-describedby`.
+- warning text connected with `aria-describedby`.
+- validation text connected with `aria-errormessage`.
+- `aria-required`.
+- `aria-invalid`.
+- native `required`, `disabled`, and `readonly` where applicable.
+- validation messages with `role="alert"`.
+- warnings with `role="status"`.
+
+Default warnings are generated for high sensitivity, restricted sensitivity, and receiver-controlled retention. Custom warning text overrides generated warnings. `no-default-warning` suppresses generated warnings.
+
+The consent modal must expose dialog semantics, title and description references, keyboard-accessible controls, Escape handling, focus containment, and high-contrast default styling.
 
 ## 26. Edge-Case Rules
 
@@ -673,3 +739,17 @@ SelfFill v0.1 targets modern browsers with:
 - DOM events.
 
 The platform must keep core behavior independent from React, Vue, Svelte, Next.js, or any other framework.
+
+## 29. SSR And Reactivity Boundary
+
+`@selffill/elements` must be safe to import when `window`, `document`, `HTMLElement`, and `customElements` are unavailable.
+
+`defineSelfFillElements()` must return `false` and perform no work when browser Custom Elements are unavailable. It must return `true` after defining or confirming all SelfFill tags in a browser context.
+
+Server-rendered SelfFill tags are inert markup until the client imports `@selffill/elements`.
+
+Field elements must react to attribute and property changes for value, checked, required, disabled, readonly, label, help text, warnings, validation messages, purpose, retention, semantic field, type, and sensitivity.
+
+Field elements must also react to light-DOM changes for `label`, `help`, and `warning` slots.
+
+Generic `<sf-field>` must support `type`, `input`, and `input-kind` for `text`, `email`, `tel`, `date`, `textarea`, and `checkbox`. Unknown input kinds must fall back to text.

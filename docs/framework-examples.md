@@ -27,8 +27,17 @@ await runtime.vaultProvider.unlock("local-user-password");
 
 ```html
 <sf-form purpose="job_application" retention="30_days">
-  <sf-person-name required></sf-person-name>
-  <sf-email required></sf-email>
+  <sf-person-name
+    label="Legal name"
+    helptext="Use the name you want associated with this application."
+    required
+  ></sf-person-name>
+  <sf-email
+    label="Work email"
+    helptext="Use the inbox where the hiring team can reach you."
+    validation-message="Enter a valid work email."
+    required
+  ></sf-email>
   <sf-phone></sf-phone>
 
   <section data-sf-context="preferences">
@@ -43,6 +52,16 @@ await runtime.vaultProvider.unlock("local-user-password");
 
   <sf-consent required></sf-consent>
 </sf-form>
+```
+
+Use slots when label, help, or warning content needs markup:
+
+```html
+<sf-email required>
+  <span slot="label">Work email <strong>required</strong></span>
+  <span slot="help">Use an inbox you check daily.</span>
+  <span slot="warning">This is shared only after consent review.</span>
+</sf-email>
 ```
 
 ## Apply Your Own Styles
@@ -159,6 +178,12 @@ type SelfFillProps = React.DetailedHTMLProps<
   semantic?: string;
   type?: string;
   label?: string;
+  helptext?: string;
+  "help-text"?: string;
+  warning?: string;
+  "warning-text"?: string;
+  "validation-message"?: string;
+  "invalid-message"?: string;
   required?: boolean | string;
   "submit-to"?: string;
   "data-sf-field"?: string;
@@ -194,8 +219,13 @@ export function JobApplicationForm() {
 
   return (
     <sf-form purpose="job_application" retention="30_days" submit-to="/api/jobs">
-      <sf-person-name required />
-      <sf-email required />
+      <sf-person-name label="Legal name" helptext="Use your application name." required />
+      <sf-email
+        label="Work email"
+        helptext="Use the inbox where the hiring team can reach you."
+        validation-message="Enter a valid work email."
+        required
+      />
       <sf-phone />
       <sf-consent required />
     </sf-form>
@@ -253,8 +283,12 @@ onMounted(async () => {
 
 <template>
   <sf-form purpose="medical_intake" retention="session_only">
-    <sf-person-name required />
-    <sf-date-of-birth required />
+    <sf-person-name label="Patient name" helptext="Use the name on the appointment." required />
+    <sf-date-of-birth
+      helptext="Use ISO format if entering manually."
+      warning="Birth date is sensitive identity data."
+      required
+    />
     <input data-sf-field="health.insurance.card" required>
     <sf-consent required />
   </sf-form>
@@ -297,8 +331,16 @@ import SelfFillRuntime from "../components/SelfFillRuntime.astro";
 
 <main>
   <sf-form purpose="school_registration" retention="30_days" submit-to="/api/school">
-    <sf-person-name label="Student name" required></sf-person-name>
-    <sf-address type="current" required></sf-address>
+    <sf-person-name
+      label="Student name"
+      helptext="Use the student's enrollment name."
+      required
+    ></sf-person-name>
+    <sf-address
+      type="current"
+      warning="Current address is used for residency review."
+      required
+    ></sf-address>
     <input type="tel" data-sf-field="student.guardian.phone.primary">
     <sf-consent required></sf-consent>
   </sf-form>

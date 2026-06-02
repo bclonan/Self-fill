@@ -3,6 +3,8 @@
 SelfFill is a framework-neutral semantic form protocol and reference implementation. It lets a site request meaning-based fields while the user keeps the source data in a local encrypted vault.
 
 Core SelfFill elements are styleless by default. Applications attach presentation through style-pack adapters, CSS `part`s, or normal page CSS for native controls.
+Fields include accessible labels, help text, warnings, required state, invalid state, and live validation messages by default. Labels, help text, warnings, validation messages, and form titles can be passed as attributes, properties, or named slots.
+The elements package is SSR-safe to import; browser registration no-ops until `HTMLElement` and `customElements` are available.
 
 ```html
 <sf-form purpose="job_application" retention="not_stored">
@@ -173,6 +175,8 @@ The e2e suite includes a narrow mobile overflow check and runs all reference flo
 - [RFC 0001: SelfFill Semantic Form Protocol v0.1](docs/rfc-0001-selffill-v0.1.md)
 - [Protocol v0.1](docs/protocol.md)
 - [Full specification](docs/full-specification.md)
+- [Accessibility](docs/accessibility.md)
+- [SSR and reactivity](docs/ssr-and-reactivity.md)
 - [HTML adapters](docs/html-adapters.md)
 - [Style packs](docs/style-packs.md)
 - [Framework integration](docs/framework-integration.md)

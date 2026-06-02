@@ -26,6 +26,10 @@ import {
 
 type InputKind = "text" | "email" | "tel" | "date" | "textarea" | "checkbox";
 type SelfFillStyleTarget = "field" | "form";
+const HTMLElementBase: typeof HTMLElement =
+  typeof globalThis.HTMLElement === "function"
+    ? globalThis.HTMLElement
+    : (class SelfFillServerHTMLElement {} as unknown as typeof HTMLElement);
 
 export interface SelfFillStylePack {
   name: string;
@@ -72,13 +76,23 @@ export function applySelfFillStylePack(name: string): void {
   }
 }
 
-export class SelfFillFieldElement extends HTMLElement {
+export class SelfFillFieldElement extends HTMLElementBase {
   static formAssociated = true;
   static observedAttributes = [
     "value",
     "checked",
     "required",
+    "disabled",
+    "readonly",
     "label",
+    "helptext",
+    "help-text",
+    "warning",
+    "warning-text",
+    "validation-message",
+    "invalid-message",
+    "no-default-warning",
+    "aria-label",
     "purpose",
     "retention",
     "semantic",
@@ -87,11 +101,15 @@ export class SelfFillFieldElement extends HTMLElement {
   ];
 
   private internalsRef?: ElementInternals;
+  private lightDomObserver?: MutationObserver;
+  private renderQueued = false;
   protected inputKind: InputKind = "text";
 
   constructor() {
     super();
-    this.attachShadow({ mode: "open" });
+    if (typeof this.attachShadow === "function" && !this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+    }
     try {
       this.internalsRef = this.attachInternals();
     } catch {
@@ -101,11 +119,14 @@ export class SelfFillFieldElement extends HTMLElement {
 
   connectedCallback(): void {
     this.render();
+    this.startLightDomObserver();
     this.addEventListener(SELFFILL_FIELD_RESPONSE, this.handleFieldResponse as EventListener);
     this.syncFormValue();
   }
 
   disconnectedCallback(): void {
+    this.lightDomObserver?.disconnect();
+    this.lightDomObserver = undefined;
     this.removeEventListener(SELFFILL_FIELD_RESPONSE, this.handleFieldResponse as EventListener);
   }
 
@@ -124,9 +145,68 @@ export class SelfFillFieldElement extends HTMLElement {
     return resolveSemanticFieldForElement(this) ?? "unknown.field";
   }
 
+  get label(): string {
+    return this.getAttribute("label") ?? "";
+  }
+
+  set label(next: string) {
+    setOptionalAttribute(this, "label", next);
+  }
+
+  get helpText(): string {
+    return this.getAttribute("helptext") ?? this.getAttribute("help-text") ?? "";
+  }
+
+  set helpText(next: string) {
+    this.removeAttribute("help-text");
+    setOptionalAttribute(this, "helptext", next);
+  }
+
+  get warningText(): string {
+    return this.getAttribute("warning") ?? this.getAttribute("warning-text") ?? "";
+  }
+
+  set warningText(next: string) {
+    this.removeAttribute("warning-text");
+    setOptionalAttribute(this, "warning", next);
+  }
+
+  get validationMessage(): string {
+    return this.getAttribute("validation-message") ?? this.getAttribute("invalid-message") ?? "";
+  }
+
+  set validationMessage(next: string) {
+    this.removeAttribute("invalid-message");
+    setOptionalAttribute(this, "validation-message", next);
+  }
+
+  get required(): boolean {
+    return this.hasAttribute("required");
+  }
+
+  set required(next: boolean) {
+    setBooleanAttribute(this, "required", next);
+  }
+
+  get disabled(): boolean {
+    return this.hasAttribute("disabled");
+  }
+
+  set disabled(next: boolean) {
+    setBooleanAttribute(this, "disabled", next);
+  }
+
+  get readOnly(): boolean {
+    return this.hasAttribute("readonly");
+  }
+
+  set readOnly(next: boolean) {
+    setBooleanAttribute(this, "readonly", next);
+  }
+
   get value(): unknown {
     const input = this.inputElement;
-    if (this.inputKind === "checkbox") {
+    if (this.resolveInputKind() === "checkbox") {
       return Boolean((input as HTMLInputElement | null)?.checked);
     }
 
@@ -134,7 +214,7 @@ export class SelfFillFieldElement extends HTMLElement {
   }
 
   set value(next: unknown) {
-    if (this.inputKind === "checkbox") {
+    if (this.resolveInputKind() === "checkbox") {
       if (next === true || next === "true" || next === "on") {
         this.setAttribute("checked", "");
       } else {
@@ -170,8 +250,8 @@ export class SelfFillFieldElement extends HTMLElement {
     const requested = toRequestedField(this);
     const field = requested?.field ?? this.field;
     const definition = getFieldDefinition(field);
-    const required = this.hasAttribute("required");
-    const label = this.getAttribute("label") ?? definition?.label ?? field;
+    const required = this.required;
+    const label = this.resolveLabel(definition);
     const value = this.value;
 
     return {
@@ -194,29 +274,63 @@ export class SelfFillFieldElement extends HTMLElement {
   }
 
   protected render(): void {
+    if (!this.shadowRoot) {
+      return;
+    }
+
     const definition = getFieldDefinition(this.field);
-    const label = this.getAttribute("label") ?? definition?.label ?? this.field;
-    const description = definition?.description ?? "Semantic SelfFill field.";
-    const required = this.hasAttribute("required");
+    const label = this.resolveLabel(definition);
+    const description = this.resolveHelpText(definition);
+    const warning = this.resolveWarningText(definition);
+    const inputKind = this.resolveInputKind();
+    const validation = this.validate(this.getAttribute("value") ?? (inputKind === "checkbox" ? this.hasAttribute("checked") : ""));
+    const validationMessage = this.resolveValidationMessage(validation);
+    const required = this.required;
+    const disabled = this.disabled;
+    const readonly = this.readOnly;
     const value = this.getAttribute("value") ?? "";
     const checked = this.hasAttribute("checked");
     const inputId = `${this.localName}-${this.field.replace(/[^a-z0-9]+/gi, "-")}`;
-    const requiredMark = required ? " required" : "";
-    const input = this.inputKind === "textarea"
-      ? `<textarea id="${inputId}" part="input textarea" data-role="input" data-testid="sf-input" ${requiredMark}>${escapeHtml(value)}</textarea>`
-      : this.inputKind === "checkbox"
-        ? `<input id="${inputId}" part="input checkbox" data-role="input" data-testid="sf-input" type="checkbox" ${checked ? "checked" : ""} ${requiredMark} />`
-        : `<input id="${inputId}" part="input" data-role="input" data-testid="sf-input" type="${this.inputKind}" value="${escapeHtml(value)}" ${requiredMark} />`;
+    const labelId = `${inputId}-label`;
+    const descriptionId = `${inputId}-help`;
+    const warningId = `${inputId}-warning`;
+    const errorId = `${inputId}-error`;
+    const describedBy = `${descriptionId} ${warningId} ${errorId}`;
+    const commonControlAttributes = [
+      `id="${inputId}"`,
+      'data-role="input"',
+      'data-testid="sf-input"',
+      `aria-labelledby="${labelId}"`,
+      `aria-describedby="${describedBy}"`,
+      `aria-errormessage="${errorId}"`,
+      `aria-invalid="${validation.valid ? "false" : "true"}"`,
+      `aria-required="${required ? "true" : "false"}"`,
+      disabled ? "disabled" : "",
+      readonly && inputKind !== "checkbox" ? "readonly" : "",
+      required ? "required" : ""
+    ].filter(Boolean).join(" ");
+    const input = inputKind === "textarea"
+      ? `<textarea part="input textarea" ${commonControlAttributes}>${escapeHtml(value)}</textarea>`
+      : inputKind === "checkbox"
+        ? `<input part="input checkbox" ${commonControlAttributes} type="checkbox" ${checked ? "checked" : ""} />`
+        : `<input part="input" ${commonControlAttributes} type="${inputKind}" value="${escapeHtml(value)}" />`;
 
     this.shadowRoot!.innerHTML = `
       <div part="field" data-field="${escapeHtml(this.field)}">
-        <label part="label" for="${inputId}">${escapeHtml(label)}${required ? " *" : ""}</label>
-        <div part="description">${escapeHtml(description)}</div>
+        <label part="label" id="${labelId}" for="${inputId}">
+          <slot name="label">${escapeHtml(label)}</slot>${required ? '<span part="required-indicator" aria-hidden="true"> *</span>' : ""}
+        </label>
+        <div part="description help-text" id="${descriptionId}">
+          <slot name="help">${escapeHtml(description)}</slot>
+        </div>
+        <div part="warning" id="${warningId}" role="status" aria-live="polite">
+          <slot name="warning">${escapeHtml(warning)}</slot>
+        </div>
         <div part="control">
           ${input}
-          <button part="button fill-button" type="button" data-action="autofill" aria-label="Request ${escapeHtml(label)} from SelfFill vault">Fill</button>
+          <button part="button fill-button" type="button" data-action="autofill" aria-label="Request ${escapeHtml(label)} from SelfFill vault" aria-describedby="${descriptionId}" ${disabled ? "disabled" : ""}>Fill</button>
         </div>
-        <div part="error" data-role="error" aria-live="polite"></div>
+        <div part="error validation-message" id="${errorId}" data-role="error" role="alert" aria-live="assertive">${escapeHtml(validationMessage)}</div>
       </div>
     `;
     this.applyStylePack();
@@ -265,13 +379,14 @@ export class SelfFillFieldElement extends HTMLElement {
   private syncFormValue(): void {
     const serialized = this.serialize();
     const input = this.inputElement;
+    const inputKind = this.resolveInputKind();
 
-    if (input && this.inputKind !== "checkbox") {
+    if (input && inputKind !== "checkbox") {
       if (this.getAttribute("value") !== input.value) {
         this.setAttribute("value", input.value);
       }
     }
-    if (input && this.inputKind === "checkbox") {
+    if (input && inputKind === "checkbox") {
       if ((input as HTMLInputElement).checked) {
         if (!this.hasAttribute("checked")) {
           this.setAttribute("checked", "");
@@ -288,9 +403,12 @@ export class SelfFillFieldElement extends HTMLElement {
     );
 
     const error = this.shadowRoot?.querySelector<HTMLElement>('[data-role="error"]');
+    const message = this.resolveValidationMessage(serialized.validation);
     if (error) {
-      error.textContent = serialized.validation.valid ? "" : serialized.validation.errors.join(" ");
+      error.textContent = message;
     }
+    input?.setAttribute("aria-invalid", serialized.validation.valid ? "false" : "true");
+    this.syncInternalsValidity(serialized, input, message);
   }
 
   private get inputElement(): HTMLInputElement | HTMLTextAreaElement | null {
@@ -305,13 +423,132 @@ export class SelfFillFieldElement extends HTMLElement {
       return;
     }
 
-    if (this.inputKind === "checkbox") {
+    if (this.resolveInputKind() === "checkbox") {
       (input as HTMLInputElement).checked = this.hasAttribute("checked");
     } else {
       input.value = this.getAttribute("value") ?? "";
     }
 
     this.syncFormValue();
+  }
+
+  private startLightDomObserver(): void {
+    if (typeof MutationObserver === "undefined") {
+      return;
+    }
+
+    this.lightDomObserver?.disconnect();
+    this.lightDomObserver = new MutationObserver(() => this.scheduleRenderAndSync());
+    this.lightDomObserver.observe(this, {
+      attributes: true,
+      attributeFilter: ["slot"],
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  private scheduleRenderAndSync(): void {
+    if (this.renderQueued) {
+      return;
+    }
+
+    this.renderQueued = true;
+    queueMicrotask(() => {
+      this.renderQueued = false;
+      if (!this.isConnected) {
+        return;
+      }
+
+      this.render();
+      this.syncFormValue();
+    });
+  }
+
+  protected resolveInputKind(): InputKind {
+    if (this.localName !== "sf-field") {
+      return this.inputKind;
+    }
+
+    return parseInputKind(this.getAttribute("input-kind") ?? this.getAttribute("input") ?? this.getAttribute("type")) ?? this.inputKind;
+  }
+
+  private resolveLabel(definition: ReturnType<typeof getFieldDefinition>): string {
+    return (
+      this.getAttribute("label") ??
+      this.getAttribute("aria-label") ??
+      getNamedSlotText(this, "label") ??
+      definition?.label ??
+      this.field
+    );
+  }
+
+  private resolveHelpText(definition: ReturnType<typeof getFieldDefinition>): string {
+    return (
+      this.getAttribute("helptext") ??
+      this.getAttribute("help-text") ??
+      getNamedSlotText(this, "help") ??
+      definition?.description ??
+      "Semantic SelfFill field."
+    );
+  }
+
+  private resolveWarningText(definition: ReturnType<typeof getFieldDefinition>): string {
+    const customWarning =
+      this.getAttribute("warning") ??
+      this.getAttribute("warning-text") ??
+      getNamedSlotText(this, "warning");
+    if (customWarning) {
+      return customWarning;
+    }
+
+    if (this.hasAttribute("no-default-warning")) {
+      return "";
+    }
+
+    const sensitivity = this.getAttribute("sensitivity") ?? definition?.sensitivity;
+    const retention = parseRetention(this.getAttribute("retention"));
+    const messages: string[] = [];
+
+    if (sensitivity === "restricted") {
+      messages.push("Restricted data: review the purpose before sharing.");
+    } else if (sensitivity === "high") {
+      messages.push("Sensitive data: confirm this field is necessary.");
+    }
+
+    if (retention === "receiver_controlled") {
+      messages.push("Retention is controlled by the receiver after submission.");
+    }
+
+    return messages.join(" ");
+  }
+
+  private resolveValidationMessage(validation: FieldValidationResult): string {
+    if (validation.valid) {
+      return "";
+    }
+
+    return this.validationMessage || validation.errors.join(" ");
+  }
+
+  private syncInternalsValidity(
+    serialized: SerializedSemanticField,
+    input: HTMLInputElement | HTMLTextAreaElement | null,
+    message: string
+  ): void {
+    try {
+      if (!this.internalsRef || typeof this.internalsRef.setValidity !== "function") {
+        return;
+      }
+
+      if (serialized.validation.valid) {
+        this.internalsRef.setValidity({});
+      } else {
+        this.internalsRef.setValidity({ customError: true }, message, input ?? undefined);
+      }
+    } catch {
+      // ElementInternals support varies across test and older browser environments.
+    }
   }
 }
 
@@ -341,22 +578,29 @@ export class SelfFillConsentElement extends SelfFillFieldElement {
   protected inputKind: InputKind = "checkbox";
 }
 
-export class SelfFillFormElement extends HTMLElement {
-  static observedAttributes = ["purpose", "retention", "submit-to"];
+export class SelfFillFormElement extends HTMLElementBase {
+  static observedAttributes = ["purpose", "retention", "submit-to", "label", "helptext", "help-text"];
+  private lightDomObserver?: MutationObserver;
+  private renderQueued = false;
 
   constructor() {
     super();
-    this.attachShadow({ mode: "open" });
+    if (typeof this.attachShadow === "function" && !this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+    }
   }
 
   connectedCallback(): void {
     this.render();
+    this.startLightDomObserver();
     this.shadowRoot?.querySelector('[data-action="fill-form"]')?.addEventListener("click", () => this.requestFormValues());
     this.shadowRoot?.querySelector('[data-action="submit-form"]')?.addEventListener("click", () => this.submitSemanticPayload());
     this.addEventListener(SELFFILL_FIELD_RESPONSE, this.handleFormResponse as EventListener);
   }
 
   disconnectedCallback(): void {
+    this.lightDomObserver?.disconnect();
+    this.lightDomObserver = undefined;
     this.removeEventListener(SELFFILL_FIELD_RESPONSE, this.handleFormResponse as EventListener);
   }
 
@@ -364,6 +608,23 @@ export class SelfFillFormElement extends HTMLElement {
     if (this.isConnected) {
       this.render();
     }
+  }
+
+  get label(): string {
+    return this.getAttribute("label") ?? "";
+  }
+
+  set label(next: string) {
+    setOptionalAttribute(this, "label", next);
+  }
+
+  get helpText(): string {
+    return this.getAttribute("helptext") ?? this.getAttribute("help-text") ?? "";
+  }
+
+  set helpText(next: string) {
+    this.removeAttribute("help-text");
+    setOptionalAttribute(this, "helptext", next);
   }
 
   collectPayload(): SemanticFormPayload {
@@ -452,29 +713,74 @@ export class SelfFillFormElement extends HTMLElement {
   };
 
   private render(): void {
+    if (!this.shadowRoot) {
+      return;
+    }
+
     const purpose = this.getAttribute("purpose") ?? "unspecified";
     const retention = this.getAttribute("retention") ?? "not_stored";
+    const formTitle = this.label || getNamedSlotText(this, "title") || "Semantic form";
+    const formHelp =
+      this.helpText ||
+      getNamedSlotText(this, "help") ||
+      `Purpose: ${purpose}. Retention: ${retention}.`;
+    const titleId = `${this.id || "sf-form"}-title`;
+    const helpId = `${this.id || "sf-form"}-help`;
 
     this.shadowRoot!.innerHTML = `
-      <div part="header">
+      <div part="header" aria-labelledby="${titleId}" aria-describedby="${helpId}">
         <div>
-          <h2 part="title">Semantic form</h2>
-          <p part="meta">Purpose: ${escapeHtml(purpose)} - Retention: ${escapeHtml(retention)}</p>
+          <h2 part="title" id="${titleId}"><slot name="title">${escapeHtml(formTitle)}</slot></h2>
+          <p part="meta help-text" id="${helpId}"><slot name="help">${escapeHtml(formHelp)}</slot></p>
         </div>
       </div>
       <div part="content">
         <slot></slot>
       </div>
       <div part="actions">
-        <button part="button fill-button" type="button" data-action="fill-form">Fill from vault</button>
-        <button part="button submit-button" type="button" data-action="submit-form">Submit semantic payload</button>
+        <button part="button fill-button" type="button" data-action="fill-form" aria-describedby="${helpId}">Fill from vault</button>
+        <button part="button submit-button" type="button" data-action="submit-form" aria-describedby="${helpId}">Submit semantic payload</button>
       </div>
     `;
     this.applyStylePack();
   }
+
+  private startLightDomObserver(): void {
+    if (typeof MutationObserver === "undefined") {
+      return;
+    }
+
+    this.lightDomObserver?.disconnect();
+    this.lightDomObserver = new MutationObserver(() => this.scheduleRender());
+    this.lightDomObserver.observe(this, {
+      attributes: true,
+      attributeFilter: ["slot"],
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  private scheduleRender(): void {
+    if (this.renderQueued) {
+      return;
+    }
+
+    this.renderQueued = true;
+    queueMicrotask(() => {
+      this.renderQueued = false;
+      if (this.isConnected) {
+        this.render();
+      }
+    });
+  }
 }
 
-export function defineSelfFillElements(): void {
+export function defineSelfFillElements(): boolean {
+  if (!canDefineCustomElements()) {
+    return false;
+  }
+
   defineOnce("sf-form", SelfFillFormElement);
   defineOnce("sf-field", SelfFillGenericFieldElement);
   defineOnce("sf-person-name", SelfFillPersonNameElement);
@@ -483,14 +789,20 @@ export function defineSelfFillElements(): void {
   defineOnce("sf-address", SelfFillAddressElement);
   defineOnce("sf-date-of-birth", SelfFillDateOfBirthElement);
   defineOnce("sf-consent", SelfFillConsentElement);
+  return true;
 }
 
 defineSelfFillElements();
 
 function defineOnce(tag: string, constructor: CustomElementConstructor): void {
-  if (!customElements.get(tag)) {
-    customElements.define(tag, constructor);
+  const registry = globalThis.customElements;
+  if (registry && !registry.get(tag)) {
+    registry.define(tag, constructor);
   }
+}
+
+function canDefineCustomElements(): boolean {
+  return typeof globalThis.HTMLElement === "function" && typeof globalThis.customElements !== "undefined";
 }
 
 function applyStylePackToShadow(element: HTMLElement, target: SelfFillStyleTarget): void {
@@ -553,6 +865,49 @@ function parseRetention(value: string | null): RetentionPolicy | undefined {
   }
 
   return undefined;
+}
+
+function parseInputKind(value: string | null): InputKind | undefined {
+  if (
+    value === "text" ||
+    value === "email" ||
+    value === "tel" ||
+    value === "date" ||
+    value === "textarea" ||
+    value === "checkbox"
+  ) {
+    return value;
+  }
+
+  return undefined;
+}
+
+function setOptionalAttribute(element: HTMLElement, name: string, value: string | null | undefined): void {
+  if (value == null || value === "") {
+    element.removeAttribute(name);
+    return;
+  }
+
+  element.setAttribute(name, String(value));
+}
+
+function setBooleanAttribute(element: HTMLElement, name: string, value: boolean): void {
+  if (value) {
+    element.setAttribute(name, "");
+  } else {
+    element.removeAttribute(name);
+  }
+}
+
+function getNamedSlotText(element: Element, slotName: string): string | undefined {
+  const text = Array.from(element.children)
+    .filter((child) => child.getAttribute("slot") === slotName)
+    .map((child) => child.textContent ?? "")
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return text || undefined;
 }
 
 function escapeHtml(value: string): string {

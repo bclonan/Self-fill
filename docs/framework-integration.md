@@ -3,7 +3,7 @@
 SelfFill elements are native Custom Elements. Import them once, then use the tags from any framework.
 They are styleless by default; attach a style pack or use CSS parts to match your design system.
 
-For full copy-paste examples across basic HTML, custom styles, React, Vue, and AstroJS, see [Framework examples](framework-examples.md). For the RFC-level contract, see [RFC 0001](rfc-0001-selffill-v0.1.md).
+For full copy-paste examples across basic HTML, custom styles, React, Vue, and AstroJS, see [Framework examples](framework-examples.md). For SSR-safe import and hydration behavior, see [SSR and reactivity](ssr-and-reactivity.md). For the RFC-level contract, see [RFC 0001](rfc-0001-selffill-v0.1.md).
 
 ## Vanilla
 
@@ -35,8 +35,13 @@ applySelfFillStylePack("app");
 
 ```html
 <sf-form purpose="contact_update">
-  <sf-person-name required></sf-person-name>
-  <sf-email required></sf-email>
+  <sf-person-name label="Full name" helptext="Use the name for this account." required></sf-person-name>
+  <sf-email
+    label="Email"
+    helptext="Use an inbox you can access."
+    validation-message="Enter a valid email."
+    required
+  ></sf-email>
   <sf-consent required></sf-consent>
 </sf-form>
 ```
@@ -78,8 +83,14 @@ Use lowercase custom-element tags:
 export function ApplicationForm() {
   return (
     <sf-form purpose="job_application" retention="not_stored">
-      <sf-person-name required />
-      <sf-email required purpose="contact" />
+      <sf-person-name label="Legal name" helptext="Use your application name." required />
+      <sf-email
+        label="Work email"
+        helptext="Use the inbox where recruiters can reach you."
+        validation-message="Enter a valid work email."
+        required
+        purpose="contact"
+      />
       <sf-consent required />
     </sf-form>
   );
@@ -89,12 +100,39 @@ export function ApplicationForm() {
 If TypeScript complains about JSX intrinsic elements, add:
 
 ```ts
+import type React from "react";
+
+type SelfFillProps = React.DetailedHTMLProps<
+  React.HTMLAttributes<HTMLElement>,
+  HTMLElement
+> & {
+  purpose?: string;
+  retention?: string;
+  semantic?: string;
+  type?: string;
+  label?: string;
+  helptext?: string;
+  "help-text"?: string;
+  warning?: string;
+  "warning-text"?: string;
+  "validation-message"?: string;
+  "invalid-message"?: string;
+  required?: boolean | string;
+  "submit-to"?: string;
+  "data-sf-field"?: string;
+  "data-sf-context"?: string;
+};
+
 declare namespace JSX {
   interface IntrinsicElements {
-    "sf-form": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
-    "sf-person-name": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
-    "sf-email": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
-    "sf-consent": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>;
+    "sf-form": SelfFillProps;
+    "sf-field": SelfFillProps;
+    "sf-person-name": SelfFillProps;
+    "sf-email": SelfFillProps;
+    "sf-phone": SelfFillProps;
+    "sf-address": SelfFillProps;
+    "sf-date-of-birth": SelfFillProps;
+    "sf-consent": SelfFillProps;
   }
 }
 ```
@@ -116,8 +154,8 @@ Then use:
 ```vue
 <template>
   <sf-form purpose="doctor_intake" retention="session_only">
-    <sf-person-name required />
-    <sf-date-of-birth required />
+    <sf-person-name label="Patient name" helptext="Use the name on the appointment." required />
+    <sf-date-of-birth warning="Birth date is sensitive identity data." required />
     <sf-consent required />
   </sf-form>
 </template>
